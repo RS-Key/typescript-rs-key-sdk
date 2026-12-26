@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+name: Bug report
+description: Report a reproducible problem with typescript-rs-key-sdk
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues use [private reporting](https://github.com/TheMaxMur/RS-Key/security/advisories/new).
+        Replace device identifiers with placeholders. Leave out secrets, recordings and real device data.
+  - type: input
+    id: version
+    attributes:
+      label: Package version and installation method
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, architecture, Node.js, npm and optional Playwright versions
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: How can we reproduce this with test data?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the last working version if known.
+    validations:
+      required: true

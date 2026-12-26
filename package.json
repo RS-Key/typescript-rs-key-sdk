@@ -1,0 +1,56 @@
+{
+  "//": "SPDX-License-Identifier: AGPL-3.0-only | Copyright (C) 2026 RS-Key contributors",
+  "name": "@rs-key/sdk",
+  "version": "3.0.0-rc.2",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RS-Key/typescript-rs-key-sdk.git"
+  },
+  "type": "module",
+  "files": [
+    "dist/index.*",
+    "dist/emulator.*",
+    "dist/device.*",
+    "dist/integrations"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./playwright": {
+      "types": "./dist/integrations/playwright.d.ts",
+      "import": "./dist/integrations/playwright.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test tests/*.mjs",
+    "format:check": "prettier --check src tests examples",
+    "check": "npm run format:check && npm test"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.50"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60",
+    "@types/node": "^24",
+    "prettier": "3.8.3",
+    "typescript": "^7.1.0"
+  },
+  "description": "Control a virtual RS-Key from Node.js and Playwright",
+  "prettier": {
+    "printWidth": 100,
+    "semi": false
+  }
+}

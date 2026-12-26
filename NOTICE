@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+typescript-rs-key-sdk derives from the RS-Key host tools.
+The project uses the GNU Affero General Public License, version 3 only.
