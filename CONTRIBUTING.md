@@ -36,3 +36,20 @@ Keep the semantic version in `package.json` and the lockfile in sync. Record obs
 imports and new required status fields. Document migration steps and test old
 call sites before changing these contracts. Keep refactors separate from behavior
 changes. A pull request should describe the failing case, results and limitations.
+
+## Pre-commit checks
+
+Install [Betterleaks 2.0.3](https://github.com/betterleaks/betterleaks/releases/tag/v2.0.3)
+on your PATH and enable the [hook](.githooks/pre-commit) once per clone.
+
+```sh
+git config --local core.hooksPath .githooks
+git hook run pre-commit
+```
+
+The hook scans the staged snapshot for secrets, redacts findings and
+checks the diff for whitespace errors. Unstaged edits stay out of the checks.
+
+Run `npm ci` once. The hook uses your installed dependencies to run
+`npm run check` with Prettier, the TypeScript compiler and Node tests.
+The compiled output stays in the temporary directory.

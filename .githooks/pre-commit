@@ -1,0 +1,34 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+set -eu
+
+if git diff --cached --quiet --; then
+  echo "No staged changes."
+  exit 0
+fi
+
+tools=$(git rev-parse --path-format=absolute --git-path rskey-tools)
+export PATH="$tools:$PATH"
+command -v betterleaks >/dev/null || {
+  echo "Install Betterleaks 2.0.3 to run the pre-commit hook." >&2
+  exit 1
+}
+
+# Check the proposed tree without stashing or staging working edits.
+snapshot=$(mktemp -d "${TMPDIR:-/tmp}/rskey-index.XXXXXXXX")
+trap 'rm -rf "$snapshot"' EXIT
+trap 'exit 1' HUP INT TERM
+git checkout-index --all --prefix="$snapshot/"
+unset BETTERLEAKS_VALIDATE BETTERLEAKS_ANALYZE
+betterleaks fs --no-banner --redact=100 --no-allow-signatures "$snapshot"
+git diff --cached --check
+
+if [ ! -d node_modules ]; then
+  echo "Run npm ci before committing." >&2
+  exit 1
+fi
+ln -s "$PWD/node_modules" "$snapshot/node_modules"
+export npm_config_offline=true npm_config_update_notifier=false
+cd "$snapshot"
+npm run check
