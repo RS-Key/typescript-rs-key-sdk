@@ -12,19 +12,50 @@ The package is `@rs-key/sdk`. Preserve ESM imports and generated declarations fo
 - `src/integrations/playwright.ts` owns per-attempt setup and attachments. Core imports must work without the optional peer.
 - `tests/sdk.mjs` exercises the package exports and a local controller. Rebuild before testing to avoid stale JavaScript.
 
-## Before editing
+## Working discipline
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the closest test. Trace the public call
-to its implementation and its callers. Reproduce a defect with the smallest failing
-test. Check the actual assertion. A missing dependency or a timeout in setup does
-not demonstrate the reported behavior.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and the closest test before editing.
 
-Keep the diff focused. Use the existing types for state and errors. Keep presentation
-strings out of control flow. Every new dependency needs a reason, a license check
-and a review of its install or build hooks. Preserve attribution and SPDX headers.
+- **Define the observable result.** Trace the public entry point to its owner
+  and callers. State assumptions that affect the outcome. Resolve ambiguity
+  about compatibility, data loss or permissions before changing behavior.
+- **Keep the diff surgical.** Check the working tree first. Preserve unrelated
+  edits. Separate refactoring from behavior changes. For a shared contract,
+  check every reader and writer, including older persisted data.
+- **Prove the fix.** Start with the smallest failing case through the affected
+  interface. Read the assertion and confirm it fails for the reported reason.
+  Keep a regression test that fails if the fix is removed. For a new guard,
+  pass a deliberately bad input through the command or CI step that calls it.
+- **Report evidence.** Match the relevant CI checks. Give the commands, results
+  and untested cases. Distinguish a build from a runtime test. Keep changes
+  local unless the maintainer explicitly requests a commit, push or release.
+
+## Code style
+
+- **KISS and YAGNI.** Use the smallest change that covers the whole contract,
+  including errors, cancellation and cleanup. Use existing idioms. Add a
+  configuration option or abstraction only when a current caller needs it.
+- **DRY.** Give each shared rule, limit and status mapping one owner. Use
+  domain names and units for constants. Derive expected test values
+  from the contract so the same bug cannot change both sides of a test.
+- **Model state explicitly.** Use protocol fields and error codes in control
+  flow. Keep display text for diagnostics. Test invalid transitions, late
+  replies and cancellation.
+- **Make effects visible.** Keep parsing, validation and formatting free of
+  writes and network calls. Name operations that change state. Preserve the
+  cause of an error and test any intentional fallback.
+- **Keep modules focused.** Put a new transport or codec beside its
+  peers. Explain a constraint or design decision in at most three lines
+  per comment. Move longer explanations into the relevant guide.
+- **Justify dependencies.** Check the license, build hooks and lockfile impact.
+  Preserve attribution and follow nearby SPDX headers for new source files.
 
 ## Contracts to protect
 
+- Treat external values as `unknown` until validated. Keep runtime checks,
+  exported types and emitted declarations aligned. Exercise cancellation
+  through the public package. Check a packed install without Playwright
+  before testing the optional integration.
 - Keep Control API v1, session identity, attachment generation and request IDs together. Never answer a newer prompt with a previous request's approval.
 - A lost reply after a write has an uncertain outcome. Preserve the error code. Do not retry input automatically.
 - A borrowed handle must never stop its owner. On cancellation, release only the lease held by this call. Preserve the first failure if cleanup also fails.
