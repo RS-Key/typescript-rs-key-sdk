@@ -4,7 +4,7 @@
 # Security policy
 
 Report vulnerabilities in RS-Key SDK for TypeScript through the
-[RS-Key private reporting channel](https://github.com/TheMaxMur/RS-Key/security/advisories/new).
+[RS-Key private reporting channel](https://github.com/RS-Key/RS-Key/security/advisories/new).
 Name the affected package and version, OS, expected boundary and observed result.
 Include a minimal reproducer using synthetic data when possible. Keep reports
 private until a fix and disclosure date are agreed.

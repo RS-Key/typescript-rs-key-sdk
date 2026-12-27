@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For security issues use [private reporting](https://github.com/TheMaxMur/RS-Key/security/advisories/new).
+        For security issues use [private reporting](https://github.com/RS-Key/RS-Key/security/advisories/new).
         Replace device identifiers with placeholders. Leave out secrets, recordings and real device data.
   - type: input
     id: version
