@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 RS-Key contributors
+
+name: Build and attest
+on:
+  workflow_call:
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.inventory.outputs.digest }}
+      tag_object: ${{ steps.tag.outputs.object }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require a signed release tag on main
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag=$GITHUB_REF_NAME
+          [[ "$GITHUB_REF" == "refs/tags/$tag" && "$GITHUB_REF_PROTECTED" == true ]]
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ && "$tag" != v0.0.0 ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$GITHUB_SHA"
+          git merge-base --is-ancestor HEAD origin/main
+          object=$(git rev-parse "$GITHUB_REF^{tag}")
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object" --jq .verification.verified)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$object"
+          echo "object=$object" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build from the selected commit
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME"
+          grep -Fx "## $version" CHANGELOG.md
+          npm ci --ignore-scripts
+          mkdir dist-out
+          npm pack --pack-destination dist-out
+          test -s "dist-out/rs-key-sdk-${GITHUB_REF_NAME#v}.tgz"
+          mv dist compiled
+          mv dist-out dist
+      - id: inventory
+        working-directory: dist
+        shell: bash
+        run: |
+          sha256sum -- * > SHA256SUMS
+          echo "digest=$(sha256sum SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: packages-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+
+  attest:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - name: Verify the build inventory without executing project code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+        shell: bash
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "packages-$GITHUB_RUN_ATTEMPT" --dir dist
+          cd dist
+          echo "$DIGEST  SHA256SUMS" | sha256sum --check
+          sha256sum --check --strict SHA256SUMS
+      - id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: dist/*
+      - name: Save the provenance bundle
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" provenance.intoto.jsonl
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+      - name: Sign the package checksums
+        run: cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json dist/SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: evidence-${{ github.run_attempt }}
+          path: |
+            provenance.intoto.jsonl
+            SHA256SUMS.sigstore.json
+          if-no-files-found: error
+
+  publish:
+    needs: [build, attest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      attestations: read
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+      - name: Verify the exact set and create one immutable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+          TAG_OBJECT: ${{ needs.build.outputs.tag_object }}
+        shell: bash
+        run: |
+          tag=$GITHUB_REF_NAME
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$TAG_OBJECT"
+          for name in packages evidence; do
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name-$GITHUB_RUN_ATTEMPT" --dir "$name"
+          done
+          cd packages
+          echo "$DIGEST  SHA256SUMS" | sha256sum --check
+          sha256sum --check --strict SHA256SUMS
+          signer="$GITHUB_REPOSITORY/.github/workflows/release-build.yml"
+          cosign verify-blob --bundle ../evidence/SHA256SUMS.sigstore.json \
+            --certificate-identity "https://github.com/$signer@$GITHUB_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+          files=("rs-key-sdk-${tag#v}.tgz")
+          test "$(ls -A | wc -l)" -eq "$((${#files[@]} + 1))"
+          for file in "${files[@]}" SHA256SUMS; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$signer" --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" \
+              --bundle ../evidence/provenance.intoto.jsonl --deny-self-hosted-runners
+          done
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            "${files[@]}" SHA256SUMS ../evidence/SHA256SUMS.sigstore.json ../evidence/provenance.intoto.jsonl

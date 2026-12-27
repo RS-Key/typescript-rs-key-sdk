@@ -5,7 +5,7 @@
 
 Start a disposable virtual security key, wait for a request or read a recording from
 your own tests. The SDK controls the local `rsk-emu` process. Install the
-[RS-Key Emulator](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/overview.md)
+[RS-Key Emulator](https://docs.rskey.dev/emulator/overview.html)
 separately and put it on PATH. Use a build with Control API v1 and the `start`,
 `status` and `step` commands. The socket-only emulator in firmware tag v0.5.0
 predates these commands.
@@ -37,7 +37,7 @@ npm run build
 ```
 
 To use it in another application, run `npm pack` here, then run
-`npm install /path/to/rs-key-sdk-3.0.0-rc.2.tgz` in the application.
+`npm install /path/to/rs-key-sdk-0.1.0.tgz` in the application.
 Use an `.mjs` file or set `"type": "module"`. Install `@playwright/test` separately
 when importing `@rs-key/sdk/playwright`.
 
@@ -69,7 +69,7 @@ Run [the isolated example](examples/first-key.mjs) with
 For a browser test, install the host USB/IP client and omit the export-only option.
 Choose a disposable account. When a key is already running, use
 `await Emulator.attach({ name: "alice" })`. Closing that handle leaves its owner's key running.
-See the [integration guide](https://github.com/TheMaxMur/RS-Key/blob/develop/docs/emulator/sdk/node.md)
+See the [integration guide](https://docs.rskey.dev/emulator/sdk/node.html)
 for the complete sign-in and refusal paths.
 
 | Symptom | Check |
@@ -86,3 +86,18 @@ Keep recordings, snapshots and credentials private. Read the
 
 [Contributing](CONTRIBUTING.md) · [Control fixtures](contracts/README.md) ·
 [Changes](CHANGELOG.md) · [AGPL-3.0-only](LICENSE)
+
+## Verify a release
+
+Download the package, `SHA256SUMS` and `provenance.intoto.jsonl` from
+[the same release](https://github.com/RS-Key/typescript-rs-key-sdk/releases).
+With the GitHub CLI installed, verify the package before installing it.
+
+```sh
+gh attestation verify rs-key-sdk-0.1.0.tgz --repo RS-Key/typescript-rs-key-sdk \
+  --signer-workflow RS-Key/typescript-rs-key-sdk/.github/workflows/release-build.yml \
+  --source-ref refs/tags/v0.1.0 --deny-self-hosted-runners \
+  --bundle provenance.intoto.jsonl
+```
+
+For a different version, change both the filename and tag.
