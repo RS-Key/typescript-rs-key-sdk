@@ -25,4 +25,10 @@ jobs:
       - name: Verify
         run: |
           npm run check
-          npm pack
+      - name: Import the packed SDK without optional peers
+        run: |
+          work=$(mktemp -d)
+          npm pack --pack-destination "$work"
+          cd "$work"
+          npm install --ignore-scripts --offline ./*.tgz
+          node --input-type=module -e 'import {Emulator, Device, Library} from "@rs-key/sdk"; if (!Emulator.start || !Device.prototype.restore) process.exit(1)'
