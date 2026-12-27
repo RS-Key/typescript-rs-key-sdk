@@ -22,13 +22,14 @@ jobs:
       - name: Verify the fixture snapshot
         working-directory: contracts
         run: sha256sum -c SHA256SUMS
-      - name: Verify
-        run: |
-          npm run check
-      - name: Import the packed SDK without optional peers
+      - name: Check formatting
+        run: npm run format:check
+      - name: Test the SDK and import the package without optional peers
         run: |
           work=$(mktemp -d)
+          # prepack compiles the JavaScript and declarations used by the tests.
           npm pack --pack-destination "$work"
+          node --test tests/*.mjs
           cd "$work"
           npm install --ignore-scripts --offline ./*.tgz
           node --input-type=module -e 'import {Emulator, Device, Library} from "@rs-key/sdk"; if (!Emulator.start || !Device.prototype.restore) process.exit(1)'

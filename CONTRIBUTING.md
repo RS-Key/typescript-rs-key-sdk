@@ -8,9 +8,13 @@ No Nix shell, physical key or system USB driver is needed for unit tests.
 
 ```sh
 npm ci
-npm run check
+npm run format:check
 npm pack
+node --test tests/*.mjs
 ```
+
+For a quick check without an archive, use `npm run check`. The sequence
+above compiles once in `prepack` and tests that build.
 
 Tests use temporary directories and local sockets. On Unix, allow a process to
 bind its own Unix socket. Use a short temporary directory if the OS limits socket
