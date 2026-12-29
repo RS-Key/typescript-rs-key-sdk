@@ -36,7 +36,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object" --jq .verification.verified)" = true
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$object"
           echo "object=$object" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
           package-manager-cache: false
