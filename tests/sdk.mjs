@@ -447,7 +447,7 @@ test("the Windows package keeps SDK paths out of the command interpreter", async
   const launcher = folder + "/rsk-emu.exe"
   await writeFile(
     launcher,
-    "#!/usr/bin/env node\nconsole.log(JSON.stringify(process.argv.slice(2)))",
+    `#!${process.execPath}\nconsole.log(JSON.stringify(process.argv.slice(2)))`,
     { mode: 0o700 },
   )
   const probe = await Emulator.doctor({
